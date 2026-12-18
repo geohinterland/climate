@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行星風系</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 地理課的清楚講解，給教師投影操作
+IDEA: 課本裡「三圈環流」的經典側視圖，但會動，太陽還能被老師拖著走
+PICTURE: 夜空中的地球，左側地表風帶、右側放大的大氣環流胞、最右側的太陽
+COLOUR and TYPE: 白底頁面＋深藍動畫面板；高壓藍 #2f7fe0、低壓紅 #e0473a、太陽黃；Noto Sans TC
+LAYOUT: 標題＋分頁 →（分頁一）動畫與步驟、氣壓帶與風帶卡片、迷思 →（分頁二）可操作的太陽與地球、1 月／7 月對照、氣候整理
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f8fa,#0f1419);--card:light-dark(#fff,#182029);--ink:light-dark(#18212b,#e6edf3);
+  --mute:light-dark(#5b6875,#9aa7b4);--line:light-dark(#d9e0e7,#2b3742);
+  --H:light-dark(#1f66c4,#5c9dff);--L:light-dark(#c8352a,#ff7a6e);--blue:light-dark(#1f6fb2,#5fb0ef);
+  --soft:light-dark(#eef4fa,#1d2b38);--night:#0b1830;--sun:light-dark(#a87400,#ffd84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",system-ui,"Microsoft JhengHei",sans-serif;overflow-x:clip}
+header{padding:clamp(26px,4vw,48px) max(4vw,12px) 0;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--mute);margin:0;max-width:64ch}
+.tabs{display:flex;gap:4px;margin-top:20px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tabs a{flex:none;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;font-weight:700;font-size:17px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs a[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+.tabs a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+main{max-width:1240px;margin:0 auto;padding:0 max(4vw,12px) 48px}
+.pane[hidden]{display:none}
+section{margin-top:clamp(32px,5vw,56px)}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h2+p{color:var(--mute);margin:0 0 16px;max-width:68ch}
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-top:22px;align-items:start}
+.fig{position:relative;aspect-ratio:16/11;min-height:330px;max-height:660px;background:var(--night);border-radius:16px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.sm{aspect-ratio:5/4;min-height:300px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mute);margin:10px 4px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.steps button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-weight:700;font-size:16px}
+.steps button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.panel h3{margin:0 0 8px;font-size:20px;line-height:1.3}
+.panel p{margin:0 0 10px}
+.key{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:4px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ctl button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.ctl button[aria-pressed=true],.ctl .pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.hlnote{font-size:14px;color:var(--mute);margin-top:10px;display:none}
+.hlnote.on{display:block}
+.hlnote button{border:0;background:none;color:var(--blue);text-decoration:underline;padding:0 4px;min-height:32px}
+.sunbtn{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:0;background:transparent;touch-action:none;cursor:grab;left:-100px;top:-100px}
+.sunbtn:active{cursor:grabbing}
+.sunbtn:focus-visible{outline:3px solid #fff;outline-offset:0}
+.readout{display:grid;gap:8px;margin-top:12px}
+.ro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px}
+.ro .k{grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#0b1830;font-weight:700;border:2px solid #0b1830}
+.ro b{font-size:16px}
+.ro span{color:var(--mute)}
+.big{font-size:clamp(20px,2.4vw,24px);font-weight:700;line-height:1.3;margin:4px 0 2px}
+.big small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cmp h3{margin:0 0 8px;font-size:20px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cmp h3 span{font-size:15px;font-weight:400;color:var(--mute)}
+.change{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.change h3{margin:0 0 8px;font-size:18px}
+.change ul{margin:0;padding-left:1.2em}
+.change li{margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column}
+.card h4{margin:0 0 2px;font-size:19px;display:flex;align-items:center;gap:8px}
+.badge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;font-size:15px;flex:none}
+.bH{background:var(--H)}.bL{background:var(--L)}
+.wtag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:999px;background:var(--soft);color:var(--mute);margin-bottom:6px;align-self:flex-start}
+.card dl{margin:6px 0 10px;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 8px;font-size:15px}
+.card dt{color:var(--mute)}.card dd{margin:0}
+.card button{margin-top:auto;align-self:flex-start;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.card button:hover{border-color:var(--blue);color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{color:var(--mute);font-weight:500;background:var(--soft)}
+td b{white-space:nowrap}
+.myth{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.myth div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.myth s{color:var(--L);text-decoration-thickness:2px}
+.myth p{margin:6px 0 0;font-size:15px}
+.note{color:var(--mute);font-size:14px;margin-top:28px;line-height:1.75}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.cmp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6em;color:var(--mute);white-space:normal}.stack td:empty{display:none}
+  .card dl{grid-template-columns:3.8em minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>行星風系</h1>
+  <p class="lead">地表的四種氣壓帶與三種風帶，來自大氣的三圈環流；它們還會跟著太陽直射點，一年四季南北移動。</p>
+  <nav class="tabs" role="tablist" aria-label="主題分頁">
+    <a href="#winds" role="tab" id="tab-winds" aria-controls="p-winds">氣壓帶與風帶</a>
+    <a href="#seasons" role="tab" id="tab-seasons" aria-controls="p-seasons">季節移動</a>
+  </nav>
+</header>
+<main>
+
+<!-- ================= 分頁一：氣壓帶與風帶 ================= -->
+<div class="pane" id="p-winds" role="tabpanel" aria-labelledby="tab-winds">
+<div class="stage">
+  <div>
+    <div class="fig" id="fig1"><canvas id="cv1" role="img" aria-label="行星風系示意動畫：左側為地球表面的氣壓帶與風帶，右側邊緣為放大的三圈環流"></canvas></div>
+    <div class="legend">
+      <span><i class="sw" style="background:#2f7fe0"></i>高壓（H）</span>
+      <span><i class="sw" style="background:#e0473a"></i>低壓（L）</span>
+      <span><i class="sw" style="background:#ffa25a"></i>暖空氣（上升）</span>
+      <span><i class="sw" style="background:#7cc8ff"></i>冷空氣（下沉）</span>
+      <span>右側淺色弧帶＝對流層，厚度放大示意</span>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="steps" id="steps" aria-label="動畫步驟"></div>
+    <h3 id="stitle"></h3>
+    <div id="stxt"></div>
+    <div class="hlnote" id="hlnote">圖上正在標示：<b id="hlname"></b><button type="button" id="hlclear">取消標示</button></div>
+    <div class="ctl">
+      <button type="button" class="pri" id="play">暫停動畫</button>
+    </div>
+  </div>
+</div>
+
+<section>
+  <h2>四種氣壓帶</h2>
+  <p>南北半球對稱，地表共有七條氣壓帶：赤道低壓帶一條，其餘三種南北各一條。點「在動畫中標示」可以在圖上找到它。</p>
+  <div class="grid" id="belts"></div>
+</section>
+
+<section>
+  <h2>三種風帶</h2>
+  <p>風一定由高壓吹向低壓，再受地球自轉的偏向作用影響：北半球向右偏、南半球向左偏。風的名稱是指「從哪裡吹來」。</p>
+  <div class="grid" id="winds"></div>
+</section>
+
+<section>
+  <h2>常見迷思</h2>
+  <p>這幾個地方最容易搞混，上課可以先讓學生猜猜看。</p>
+  <div class="myth">
+    <div><s>西風就是吹向西邊的風</s><p>風以「吹來的方向」命名。西風是從西邊吹來、往東吹的風；北半球的西風帶實際多為西南風。</p></div>
+    <div><s>副熱帶高壓是因為那裡很冷</s><p>南北緯 30° 一點都不冷。高壓是高空氣流在此堆積、下沉造成的，屬於動力成因。</p></div>
+    <div><s>赤道一帶風最大</s><p>赤道低壓帶以上升氣流為主，水平風很弱，帆船時代稱為「赤道無風帶」；副熱帶高壓的下沉區也很少風，稱為「馬緯度無風帶」。</p></div>
+    <div><s>偏向作用會讓風變快</s><p>地球自轉造成的偏向力（科氏力）只改變風向，不改變風速；在赤道上為零，緯度越高越強。</p></div>
+  </div>
+</section>
+</div>
+
+<!-- ================= 分頁二：季節移動 ================= -->
+<div class="pane" id="p-seasons" role="tabpanel" aria-labelledby="tab-seasons" hidden>
+<div class="stage">
+  <div>
+    <div class="fig" id="fig2"><canvas id="cv2" role="img" aria-label="可操作的太陽與地球：太陽在南北回歸線之間移動時，氣壓帶與風帶跟著南北移動"></canvas>
+      <button type="button" class="sunbtn" id="sunbtn" aria-label="太陽：點一下移到另一條回歸線；也可以上下拖曳，或用方向鍵上下移動"></button></div>
+    <div class="legend">
+      <span><i class="sw" style="background:#2f7fe0"></i>高壓帶</span>
+      <span><i class="sw" style="background:#e0473a"></i>低壓帶</span>
+      <span><i class="sw" style="background:#ffd84a"></i>太陽直射點與回歸線</span>
+      <span><i class="sw" style="background:#f4a3ff"></i>越過赤道後轉向的季風</span>
+      <span>白色虛線＝氣壓帶的平均位置（0°、30°、60°）</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>點一下太陽，讓它移動</h3>
+    <p>點擊圖中的太陽，它會移到另一條回歸線；也可以按住上下拖曳。觀察紅、藍色的氣壓帶怎麼跟著動。</p>
+    <div class="big" id="sunread" role="status"></div>
+    <div class="ctl" id="sunctl">
+      <button type="button" data-sun="-23.44">1 月</button>
+      <button type="button" data-sun="0">3、9 月</button>
+      <button type="button" data-sun="23.44">7 月</button>
+      <button type="button" id="year">播放一年</button>
+    </div>
+    <div class="readout" id="obsread"></div>
+    <div class="key" style="margin-top:12px">直射點受熱最多，最強的上升氣流（赤道低壓帶）就往那個方向偏，其他氣壓帶與風帶也一起平移。移動幅度比太陽小，約 5–10 個緯度。<br><br><b>注意越過赤道的風</b>：赤道低壓帶移到北半球時，南半球的東南信風會被吸過赤道，進入北半球後改成向右偏，變成<b>西南季風</b>；赤道低壓帶移到南半球時，東北信風越過赤道後向左偏，變成<b>西北季風</b>。</div>
+  </div>
+</div>
+
+<section>
+  <h2>1 月與 7 月對照</h2>
+  <p>左右兩顆地球的刻度完全相同。比較紅、藍色帶子與白色虛線（平均位置）的距離，以及 A、B 兩地被哪一種系統蓋住。</p>
+  <div class="cmp">
+    <div><h3>1 月<span>太陽直射南半球（接近南回歸線）</span></h3><div class="fig sm" id="fig3"><canvas id="cv3" role="img" aria-label="1 月的氣壓帶與風帶：整體南移"></canvas></div><div class="readout" id="obsJan"></div></div>
+    <div><h3>7 月<span>太陽直射北半球（接近北回歸線）</span></h3><div class="fig sm" id="fig4"><canvas id="cv4" role="img" aria-label="7 月的氣壓帶與風帶：整體北移"></canvas></div><div class="readout" id="obsJul"></div></div>
+  </div>
+  <div class="change">
+    <h3>從 1 月到 7 月，發生了什麼？</h3>
+    <ul>
+      <li>太陽直射點從南回歸線附近移到北回歸線附近，<b>所有氣壓帶與風帶一起北移</b>，到了 1 月再一起南移。</li>
+      <li><b>A 地中海沿岸（35°N）</b>：1 月在西風帶，西風帶來海洋水氣而多雨；7 月被副熱帶高壓帶蓋住，乾燥炎熱。→ 夏乾冬雨的<b>地中海型氣候</b>。</li>
+      <li><b>B 非洲蘇丹草原（10°N）</b>：1 月吹來自副熱帶高壓的東北信風，乾燥；7 月赤道低壓帶移過來，對流旺盛多雨。→ 夏雨冬乾的<b>熱帶莽原氣候</b>。</li>
+      <li><b>赤道與移動後的赤道低壓帶之間</b>：7 月東南信風越過赤道，在北半球向右偏成<b>西南季風</b>；1 月東北信風越過赤道，在南半球向左偏成<b>西北季風</b>（圖中紫色箭頭）。這是南亞、西非夏季西南季風，以及澳洲北部夏季西北季風的成因之一。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>季節移動與氣候</h2>
+  <p>位在兩種系統交界的地方，一年中會輪流受它們控制，形成乾濕季分明的氣候；終年只受一種系統控制的地方，則全年天氣型態相近。</p>
+  <table class="stack">
+    <thead><tr><th>控制方式</th><th>夏季</th><th>冬季</th><th>形成的氣候</th></tr></thead>
+    <tbody>
+      <tr><td><b>終年赤道低壓帶</b></td><td>上升氣流，多對流雨</td><td>上升氣流，多對流雨</td><td>熱帶雨林氣候（如亞馬孫盆地、剛果盆地）</td></tr>
+      <tr><td><b>赤道低壓帶與信風帶交替</b></td><td>赤道低壓帶移到此，多雨</td><td>受信風（副熱帶高壓）控制，乾燥</td><td>熱帶莽原氣候（如非洲蘇丹草原）</td></tr>
+      <tr><td><b>終年副熱帶高壓帶</b></td><td>下沉氣流，少雨</td><td>下沉氣流，少雨</td><td>熱帶沙漠氣候（如撒哈拉、澳洲中西部）</td></tr>
+      <tr><td><b>副熱帶高壓帶與西風帶交替</b></td><td>副熱帶高壓移到此，乾熱</td><td>西風帶移到此，帶來海洋水氣，多雨</td><td>地中海型氣候（南北緯 30–40° 大陸西岸）</td></tr>
+      <tr><td><b>終年西風帶</b></td><td>西風從海洋吹來，涼爽多雨</td><td>西風從海洋吹來，溫和多雨</td><td>溫帶海洋性氣候（如西歐、紐西蘭）</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<p class="note">說明：本頁為理想化模型，假設地表均勻、沒有海陸差異。真實世界中，海陸分布會讓氣壓帶斷裂成一個個高、低壓中心（如夏季的太平洋高壓、冬季的西伯利亞高壓），這部分會在「季風氣候」單元說明。太陽直射南、北回歸線分別在 12 月下旬與 6 月下旬，氣壓帶與風帶的移動約晚一個月，因此本頁以 1 月、7 月代表；實際移動幅度在陸地上較大、海洋上較小。動畫中的大氣厚度與風速皆為示意。</p>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const D2R=Math.PI/180,TROP=23.44,SHIFT_K=.3;
+const FONT='"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+const C={H:'#2f7fe0',L:'#e0473a',warm:[255,162,90],cool:[124,200,255],ne:'#ffcf5a',w:'#ff9f80',pe:'#9fd6ff',mon:'#f4a3ff',sun:'#ffd84a'};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clampLat=l=>Math.max(-90,Math.min(90,l));
+
+/* ---------- 文字資料 ---------- */
+const STEPS=[
+ {t:'① 三圈環流與氣壓帶',h:`<p>每個半球的大氣分成三個環流：</p><p><b>低緯環流</b>（0–30°）：赤道熱空氣上升，在 30° 附近下沉。<br><b>中緯環流</b>（30–60°）：夾在中間被帶動；在 60° 附近，暖空氣沿著冷空氣爬升。<br><b>高緯環流</b>（60–90°）：極地冷空氣下沉，沿地面流向低緯。</p><p>上升處形成<b style="color:var(--L)">低壓</b>，下沉處形成<b style="color:var(--H)">高壓</b>，地表因此排出四種氣壓帶。</p><div class="key">記法：低－高－低－高（0°、30°、60°、90°）。</div>`},
+ {t:'② 風帶：由高壓吹向低壓',h:`<p>地面的風從高壓吹向低壓，再受地球自轉影響而偏轉（北半球向右、南半球向左）：</p><p><b>信風</b>：副熱帶高壓 → 赤道低壓，北半球為東北信風、南半球為東南信風。<br><b>西風</b>：副熱帶高壓 → 副極地低壓，北半球偏西南風、南半球偏西北風。<br><b>極地東風</b>：極地高壓 → 副極地低壓，北半球偏東北風、南半球偏東南風。</p><div class="key">試試看：從高壓出發往低壓走，北半球向右轉、南半球向左轉，就能推出每個風帶的風向。</div>`}
+];
+const BELTS=[
+ {id:'eq',t:'L',n:'赤道低壓帶',pos:'赤道附近（約 5°N–5°S）',why:'<b>熱力成因</b>：終年高溫，空氣受熱膨脹上升',air:'上升氣流旺盛，兩側信風在此輻合',wx:'對流旺盛，幾乎天天午後雷雨；水平風弱（赤道無風帶）',cl:'熱帶雨林氣候',rain:'上升氣流旺盛，多對流雨（雨季）'},
+ {id:'sh',t:'H',n:'副熱帶高壓帶',pos:'南北緯 30° 附近',why:'<b>動力成因</b>：高空氣流在此堆積下沉',air:'下沉氣流，向兩側輻散，分別吹出信風與西風',wx:'空氣下沉增溫、乾燥少雲，降雨極少（馬緯度無風帶）',cl:'熱帶沙漠氣候、地中海型氣候夏季',rain:'下沉氣流，乾燥少雨（乾季）'},
+ {id:'sl',t:'L',n:'副極地低壓帶',pos:'南北緯 60° 附近',why:'<b>動力成因</b>：暖濕的西風與冷乾的極地東風交會，暖空氣被抬升',air:'上升氣流，冷暖空氣交界形成極鋒',wx:'鋒面與溫帶氣旋活躍，雲多、降水多',cl:'溫帶海洋性氣候、副極地氣候',rain:'鋒面與氣旋多，降水多'},
+ {id:'ph',t:'H',n:'極地高壓帶',pos:'南北極附近',why:'<b>熱力成因</b>：終年酷寒，空氣冷卻收縮下沉',air:'下沉氣流，向低緯吹出極地東風',wx:'寒冷乾燥，降水很少',cl:'冰原氣候、苔原氣候',rain:'寒冷乾燥'}
+];
+const WINDS=[
+ {id:'ne',n:'東北信風',lat:'北緯 0–30°',from:'副熱帶高壓帶 → 赤道低壓帶',dir:'向南吹，向右偏 → 東北風',fx:'風向穩定，帆船時代用於橫渡大西洋；吹過海洋的迎風岸多雨',col:C.ne},
+ {id:'se',n:'東南信風',lat:'南緯 0–30°',from:'副熱帶高壓帶 → 赤道低壓帶',dir:'向北吹，向左偏 → 東南風',fx:'與東北信風在赤道附近輻合（間熱帶輻合區）',col:C.ne},
+ {id:'w',n:'西風',lat:'南北緯 30–60°',from:'副熱帶高壓帶 → 副極地低壓帶',dir:'北半球偏西南風；南半球偏西北風',fx:'把海洋水氣帶到大陸西岸，西歐終年溫和多雨；南半球海洋廣闊、摩擦小，稱「咆哮西風帶」',col:C.w},
+ {id:'pe',n:'極地東風',lat:'南北緯 60–90°',from:'極地高壓帶 → 副極地低壓帶',dir:'北半球偏東北風；南半球偏東南風',fx:'寒冷乾燥，在 60° 附近與西風交會形成極鋒',col:C.pe}
+];
+$('#belts').innerHTML=BELTS.map(b=>`<div class="card"><h4><span class="badge b${b.t}">${b.t}</span>${b.n}</h4><dl><dt>位置</dt><dd>${b.pos}</dd><dt>成因</dt><dd>${b.why}</dd><dt>氣流</dt><dd>${b.air}</dd><dt>天氣</dt><dd>${b.wx}</dd><dt>相關氣候</dt><dd>${b.cl}</dd></dl><button type="button" data-hl="${b.id}">在動畫中標示</button></div>`).join('');
+$('#winds').innerHTML=WINDS.map(w=>`<div class="card"><h4><span class="badge" style="background:${w.col};color:#1a1a1a">風</span>${w.n}</h4><span class="wtag">${w.lat}</span><dl><dt>吹向</dt><dd>${w.from}</dd><dt>風向</dt><dd>${w.dir}</dd><dt>影響</dt><dd>${w.fx}</dd></dl><button type="button" data-hl="${w.id}">在動畫中標示</button></div>`).join('');
+const NAMES={};BELTS.forEach(b=>NAMES[b.id]=b.n);WINDS.forEach(w=>NAMES[w.id]=w.n);
+const OBS=[{k:'A',lat:35,lon:40,n:'地中海沿岸（35°N）'},{k:'B',lat:10,lon:40,n:'非洲蘇丹草原（10°N）'}];
+
+/* 某緯度在偏移量 s 下受什麼系統控制 */
+function ctrl(lat,s){
+  const l=lat-s,a=Math.abs(l);
+  for(const [c,id] of [[0,'eq'],[30,'sh'],[60,'sl'],[90,'ph']])if(Math.abs(a-c)<5){const b=BELTS.find(x=>x.id===id);return {n:b.n,wx:b.rain}}
+  if(a<30&&lat*l<0)return {n:(lat>=0?'西南':'西北')+'季風',wx:'信風越過赤道後轉向，從海洋帶來水氣，多雨（雨季）'};
+  if(a<30)return {n:(l>=0?'東北':'東南')+'信風帶',wx:'風從副熱帶高壓吹來，空氣乾燥少雨（乾季）'};
+  if(a<60)return {n:'西風帶',wx:'西風從海洋帶來水氣，降雨較多（雨季）'};
+  return {n:'極地東風帶',wx:'寒冷乾燥'};
+}
+const obsHTML=s=>OBS.map(o=>{const c=ctrl(o.lat,s);return `<div class="ro"><span class="k">${o.k}</span><b>${o.n}：${c.n}</b><span>${c.wx}</span></div>`}).join('');
+
+/* ---------- 共用：地球視圖 ---------- */
+function zone(lat,s){const l=lat-s,a=Math.abs(l);if(a<30&&lat*l<0)return 'mon';return a<30?(l>=0?'ne':'se'):a<60?'w':'pe'}
+function wind(lat,s){
+  const l=lat-s,a=Math.abs(l),sg=l>=0?1:-1,sp=.3+.7*Math.sin(Math.PI*(a%30)/30);
+  /* 南北分量：由氣壓帶決定（高壓吹向低壓，以「移動後」的位置計算） */
+  let v,m;
+  if(a<30){v=-sg*.55*sp;m=sp}else if(a<60){v=sg*.45*sp;m=sp}else{v=-sg*.5*sp;m=.9*sp}
+  /* 東西分量：由「實際所在半球」的偏向決定——北半球向右偏、南半球向左偏；赤道上偏向力為零
+     → 北半球往北吹偏成西風分量、往南吹偏成東風分量；南半球相反 */
+  const f=Math.min(1,Math.abs(lat)/10);
+  return [(lat>=0?1:-1)*Math.sign(v)*m*f,v];
+}
+const CELLS=[[0,30,'低緯環流'],[60,30,'中緯環流'],[60,90,'高緯環流'],[0,-30,'低緯環流'],[-60,-30,'中緯環流'],[-60,-90,'高緯環流']];
+const mix=f=>{f=Math.max(0,Math.min(1,f));return `rgb(${C.warm.map((v,i)=>Math.round(v+(C.cool[i]-v)*f)).join(',')})`};
+
+function makeView(fig,cv,cfg){
+  const v={fig,cv,ctx:cv.getContext('2d'),cfg,W:0,H:0,R:100,cx:0,cy:0,short:false,parts:[],rot:0,clock:0};
+  v.sun=()=>cfg.sun?cfg.sun():0;
+  v.shift=()=>v.sun()*SHIFT_K;
+  v.size=()=>{const r=fig.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);if(!r.width)return;
+    v.W=r.width;v.H=r.height;cv.width=Math.round(v.W*dpr);cv.height=Math.round(v.H*dpr);v.ctx.setTransform(dpr,0,0,dpr,0,0);
+    v.short=cfg.compact||v.W<560;const left=v.short?100:176,k=cfg.shell?1.3:1.02,right=(cfg.right||40)*(v.short&&!cfg.compact?.8:1);
+    v.R=Math.max(52,Math.min((v.H-64)/(cfg.shell?2.6:2.35),(v.W-left-right)/(1+k)));v.cx=left+v.R;v.cy=v.H/2+4;
+    if(!v.parts.length)resetParts(v);draw(v)};
+  v.ro=new ResizeObserver(v.size);v.ro.observe(fig);
+  return v;
+}
+function spawn(p,s){p.lat=Math.abs(s)>2.5&&Math.random()<.22?rnd(0,s):rnd(-87,87);p.lon=rnd(-82,82);p.age=0;p.life=rnd(2,4.5);p.z=zone(p.lat,s);return p}
+function resetParts(v){const n=v.cfg.compact?120:(v.W<560?150:230),s=v.shift();v.parts=Array.from({length:n},()=>{const p=spawn({},s);p.age=rnd(0,p.life);return p})}
+function proj(v,lon,lat){const p=lat*D2R,l=lon*D2R;return [v.cx+v.R*Math.cos(p)*Math.sin(l),v.cy-v.R*Math.sin(p)]}
+function shellPt(v,lat,h){const r=v.R*(1.03+.22*h),a=clampLat(lat)*D2R;return [v.cx+r*Math.cos(a),v.cy-r*Math.sin(a)]}
+function cellPt(c,t,dh,s){const [a,b]=c,mid=(a+b)/2,half=(b-a)/2;return [mid-half*.86*Math.cos(t)+s,.5+(.36+dh)*Math.sin(t)]}
+function arrowHead(ctx,x0,y0,x1,y1,len){const a=Math.atan2(y1-y0,x1-x0);ctx.beginPath();ctx.moveTo(x1-len*Math.cos(a-.5),y1-len*Math.sin(a-.5));ctx.lineTo(x1,y1);ctx.lineTo(x1-len*Math.cos(a+.5),y1-len*Math.sin(a+.5));ctx.stroke()}
+
+function updateView(v,dt){
+  v.clock+=dt;v.rot=(v.rot+dt*12)%360;
+  if(!v.cfg.winds())return;
+  const s=v.shift(),K=13;
+  for(const p of v.parts){const [u,w]=wind(p.lat,s);p.lon+=u*K*dt/Math.max(.35,Math.cos(p.lat*D2R));p.lat+=w*K*dt;p.age+=dt;
+    if(p.age>p.life||Math.abs(p.lon)>84||Math.abs(p.lat)>88||zone(p.lat,s)!==p.z)spawn(p,s)}
+}
+
+function pill(v,x,y,main,sub,col,dim){
+  const ctx=v.ctx,fs=v.short?12:13.5;ctx.font=`700 ${fs}px ${FONT}`;const w1=ctx.measureText(main).width;
+  let w2=0;if(sub){ctx.font=`11.5px ${FONT}`;w2=ctx.measureText(sub).width}
+  const w=Math.max(w1,w2)+16,h=sub?36:22;
+  ctx.globalAlpha=dim?.25:1;ctx.fillStyle='rgba(8,18,36,.82)';ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,8);ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.font=`700 ${fs}px ${FONT}`;ctx.fillText(main,x,sub?y-8:y+1);
+  if(sub){ctx.font=`11.5px ${FONT}`;ctx.fillStyle='#d8e4f2';ctx.fillText(sub,x,y+9)}
+  ctx.globalAlpha=1;
+}
+
+function beltLabels(v){
+  const s=v.shift(),showDeg=!v.cfg.sun;
+  return [[90,'ph'],[60,'sl'],[30,'sh'],[0,'eq'],[-30,'sh'],[-60,'sl'],[-90,'ph']].map(([lat,id])=>{
+    const b=BELTS.find(x=>x.id===id),deg=lat===0?'0°':Math.abs(lat)+'°'+(lat>0?'N':'S');
+    return {lat:clampLat(lat+(Math.abs(lat)===90?0:s)),a:v.short?b.n.replace('帶',''):b.n,b:showDeg&&!v.cfg.compact?'約 '+deg:'',c:b.t==='H'?C.H:C.L,t:b.t,id}});
+}
+
+function draw(v){
+  const {ctx,W,H,R,cx,cy,cfg}=v;if(!W)return;
+  const s=v.shift(),hl=cfg.hl?cfg.hl():null,hlBelt=hl&&BELTS.some(b=>b.id===hl),hlWind=hl&&WINDS.some(w=>w.id===hl);
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1830';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<40;i++){ctx.fillRect((i*137.5)%W,(i*89.3+i*i*3.1)%H,1.2,1.2)}
+  if(cfg.shell){ctx.beginPath();ctx.arc(cx,cy,R*1.27,-Math.PI/2,Math.PI/2);ctx.arc(cx,cy,R*1.015,Math.PI/2,-Math.PI/2,true);ctx.closePath();ctx.fillStyle='rgba(140,190,255,.09)';ctx.fill()}
+  // 地球本體
+  const g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,'#3a8fd0');g.addColorStop(1,'#0d3563');
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+  for(const lab of beltLabels(v)){const c=lab.lat,hi=Math.min(90,c+5),lo=Math.max(-90,c-5),y1=cy-R*Math.sin(hi*D2R),y2=cy-R*Math.sin(lo*D2R);
+    const on=hl===lab.id;ctx.globalAlpha=on?.85:(hlBelt?.15:.45);ctx.fillStyle=lab.t==='H'?C.H:C.L;ctx.fillRect(cx-R,y1,2*R,y2-y1)}
+  ctx.globalAlpha=1;
+  // 經緯線（0°、±30°、±60° 的虛線＝平均位置）
+  ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.16)';
+  for(let k=0;k<12;k++){const lam=((k*30+v.rot)%360)-180;if(Math.cos(lam*D2R)<=0)continue;ctx.beginPath();for(let la=-90;la<=90;la+=6){const [x,y]=proj(v,lam,la);la===-90?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}
+  for(const la of [-60,-30,0,30,60]){const y=cy-R*Math.sin(la*D2R),hw=R*Math.cos(la*D2R);ctx.setLineDash([5,4]);ctx.strokeStyle=cfg.sun?'rgba(255,255,255,.7)':'rgba(255,255,255,.3)';ctx.lineWidth=cfg.sun?1.4:1;ctx.beginPath();ctx.moveTo(cx-hw,y);ctx.lineTo(cx+hw,y);ctx.stroke()}
+  ctx.setLineDash([]);
+  if(cfg.sun){for(const la of [TROP,-TROP]){const y=cy-R*Math.sin(la*D2R),hw=R*Math.cos(la*D2R);ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(255,216,74,.65)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(cx-hw,y);ctx.lineTo(cx+hw,y);ctx.stroke()}ctx.setLineDash([])}
+  // 地面風
+  if(cfg.winds()){
+    const K=13;ctx.lineWidth=1.7;ctx.lineCap='round';
+    for(const p of v.parts){const [u,w]=wind(p.lat,s),k=.45;
+      const [x0,y0]=proj(v,p.lon-u*K*k/Math.max(.35,Math.cos(p.lat*D2R)),p.lat-w*K*k),[x1,y1]=proj(v,p.lon,p.lat);
+      let a=Math.min(1,p.age*2.5,(p.life-p.age)*2.5);if(hlWind&&p.z!==hl)a*=.15;
+      ctx.globalAlpha=Math.max(0,a);ctx.strokeStyle=p.z==='mon'?C.mon:(p.z==='ne'||p.z==='se')?C.ne:p.z==='w'?C.w:C.pe;
+      ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();arrowHead(ctx,x0,y0,x1,y1,4.5)}
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle='rgba(190,220,255,.6)';ctx.lineWidth=1.5;ctx.stroke();
+  // 三圈環流
+  if(cfg.shell){
+    const dim=cfg.winds()?.75:1;
+    for(const c of CELLS){
+      ctx.globalAlpha=.3*dim;ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();
+      for(let t=0;t<=Math.PI*2+.01;t+=.1){const [la,h]=cellPt(c,t,0,s),[x,y]=shellPt(v,la,h);t?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+      for(const t0 of [0,Math.PI/2,Math.PI,Math.PI*1.5]){const [la0,h0]=cellPt(c,t0-.12,0,s),[la1,h1]=cellPt(c,t0+.04,0,s),[x0,y0]=shellPt(v,la0,h0),[x1,y1]=shellPt(v,la1,h1);ctx.globalAlpha=.75*dim;ctx.lineWidth=1.6;arrowHead(ctx,x0,y0,x1,y1,6)}
+      ctx.globalAlpha=dim;ctx.lineWidth=2.2;ctx.lineCap='round';
+      const n=Math.round(10+Math.abs(c[1]-c[0])/3);
+      for(let i=0;i<n;i++){const t=i/n*Math.PI*2+v.clock*.9,dh=((i*7)%5-2)*.025;
+        const [la0,h0]=cellPt(c,t-.2,dh,s),[la1,h1]=cellPt(c,t,dh,s),[x0,y0]=shellPt(v,la0,h0),[x1,y1]=shellPt(v,la1,h1);
+        ctx.strokeStyle=mix((la1-s-c[0])/(c[1]-c[0]));ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
+      ctx.globalAlpha=1;
+      if(cfg.cellNames){const [lx,ly]=shellPt(v,(c[0]+c[1])/2+s,1.32);ctx.font=`${v.short?11:12.5}px ${FONT}`;ctx.fillStyle='#cfe0f5';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(v.short?c[2].replace('環流',''):c[2],lx+2,ly)}
+    }
+  }
+  // 風帶名稱
+  if(cfg.winds()){
+    const sub=!v.short;
+    const L=[[15,'ne','東北信風',''],[45,'w','西風',sub?'吹西南風':''],[67,'pe','極地東風',''],[-15,'se','東南信風',''],[-45,'w','西風',sub?'吹西北風':''],[-67,'pe','極地東風','']];
+    for(const [la,id,m,sb] of L){const [x,y]=proj(v,-30,la+s);pill(v,x,y,m,sb,id==='w'?C.w:id==='pe'?C.pe:C.ne,hlWind&&hl!==id)}
+    if(Math.abs(s)>2.5){const [x,y]=proj(v,-34,s/2);pill(v,x,y,s>0?'西南季風':'西北季風','',C.mon,false)}
+  }
+  // 觀察點
+  if(cfg.obs){for(const o of OBS){const [x,y]=proj(v,o.lon,o.lat);ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0b1830';ctx.stroke();
+    ctx.fillStyle='#0b1830';ctx.font=`700 12px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.k,x,y+.5)}}
+  // 左側氣壓帶名稱
+  for(const lab of beltLabels(v)){
+    const a=lab.lat*D2R,pole=Math.abs(lab.lat)>=84;let x=cx-R*Math.cos(a)-12,y=cy-R*Math.sin(a);
+    if(pole){x=cx-14;y+=lab.lat>0?(lab.b?-25:-16):(lab.b?22:16)}
+    const off=lab.b?7:0;ctx.globalAlpha=hlBelt&&lab.id!==hl?.35:1;
+    ctx.beginPath();ctx.arc(x-10,y-off,10,0,Math.PI*2);ctx.fillStyle=lab.c;ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 12px ${FONT}`;ctx.fillText(lab.t,x-10,y-off+.5);
+    ctx.textAlign='right';ctx.font=`700 ${v.short?12:14}px ${FONT}`;ctx.fillText(lab.a,x-25,y-off);
+    if(lab.b){ctx.font=`${v.short?11:12}px ${FONT}`;ctx.fillStyle='#b9cbe0';ctx.fillText(lab.b,x,y+11)}
+    ctx.globalAlpha=1;
+  }
+  // 太陽
+  if(cfg.sun){
+    const sl=v.sun(),py=cy-R*Math.sin(sl*D2R),px=cx+R*Math.cos(sl*D2R),sx=W-(cfg.track?34:22),sr=cfg.track?15:10;
+    const ny=cy-R*Math.sin(TROP*D2R),syy=cy+R*Math.sin(TROP*D2R);
+    if(cfg.track){
+      const x0=cx+R*(cfg.shell?1.3:1.05);ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(255,216,74,.45)';ctx.lineWidth=1.2;
+      for(const y of [ny,syy]){ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(sx,y);ctx.stroke()}ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(255,216,74,.55)';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,ny);ctx.lineTo(sx,syy);ctx.stroke();
+      ctx.font=`${v.short?11:12}px ${FONT}`;ctx.fillStyle='#ffe58a';ctx.textAlign='right';
+      ctx.textBaseline='bottom';ctx.fillText(v.short?'北回歸線':'北回歸線 23.5°N',sx-sr-14,ny-4);
+      ctx.textBaseline='top';ctx.fillText(v.short?'南回歸線':'南回歸線 23.5°S',sx-sr-14,syy+4);
+    }
+    ctx.strokeStyle='rgba(255,216,74,.9)';ctx.lineWidth=1.8;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(sx-sr-2,py);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle=C.sun;ctx.fill();
+    const glow=ctx.createRadialGradient(sx,py,sr*.4,sx,py,sr*2.2);glow.addColorStop(0,'rgba(255,216,74,.55)');glow.addColorStop(1,'rgba(255,216,74,0)');
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,py,sr*2.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(sx,py,sr,0,Math.PI*2);ctx.fillStyle=C.sun;ctx.fill();
+    if(cfg.track){ctx.strokeStyle='#fff3c0';ctx.lineWidth=2;ctx.stroke();v.sunXY=[sx,py]}
+  }
+  if(cfg.caption){ctx.textAlign='left';ctx.textBaseline='bottom';ctx.font=`12px ${FONT}`;ctx.fillStyle='#9fb6d0';ctx.fillText(cfg.caption(),14,H-10)}
+}
+
+/* ---------- 分頁一 ---------- */
+let step=0,hl=null,running=!reduced;
+const v1=makeView($('#fig1'),$('#cv1'),{shell:true,cellNames:true,right:70,winds:()=>step===1,hl:()=>hl,caption:()=>'地球由西向東自轉中'});
+
+/* ---------- 分頁二 ---------- */
+let sunLat=TROP,sunTarget=null,yearOn=false,yearPhase=Math.PI/2;
+const v2=makeView($('#fig2'),$('#cv2'),{shell:true,cellNames:false,right:120,track:true,obs:true,winds:()=>true,sun:()=>sunLat});
+const v3=makeView($('#fig3'),$('#cv3'),{compact:true,right:44,obs:true,winds:()=>true,sun:()=>-TROP});
+const v4=makeView($('#fig4'),$('#cv4'),{compact:true,right:44,obs:true,winds:()=>true,sun:()=>TROP});
+$('#obsJan').innerHTML=obsHTML(-TROP*SHIFT_K);$('#obsJul').innerHTML=obsHTML(TROP*SHIFT_K);
+
+function sunText(){
+  const s=sunLat*SHIFT_K,hem=Math.abs(sunLat)<.5?'赤道':Math.abs(sunLat).toFixed(1)+'°'+(sunLat>0?'N':'S');
+  const when=sunLat>20?'約 7 月，北半球夏季':sunLat<-20?'約 1 月，北半球冬季':Math.abs(sunLat)<3?'約 3、9 月，春分或秋分前後':'季節轉換中';
+  $('#sunread').innerHTML=`太陽直射 ${hem}<small>${when}；氣壓帶與風帶${Math.abs(s)<.5?'在平均位置':(s>0?'北移':'南移')+'約 '+Math.abs(s).toFixed(0)+'°'}</small>`;
+  $('#obsread').innerHTML=obsHTML(s);
+  document.querySelectorAll('[data-sun]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.sun-sunLat)<.3&&sunTarget==null&&!yearOn));
+}
+function setSun(l){sunLat=Math.max(-TROP,Math.min(TROP,l));sunText();if(!running)[v2].forEach(draw)}
+function goSun(t){yearOn=false;$('#year').setAttribute('aria-pressed','false');$('#year').textContent='播放一年';if(!running){setSun(t);return}sunTarget=t;sunText()}
+function placeSunBtn(){const b=$('#sunbtn');if(v2.sunXY){b.style.left=v2.sunXY[0]+'px';b.style.top=v2.sunXY[1]+'px'}}
+
+const sb=$('#sunbtn');let drag=null;
+sb.addEventListener('pointerdown',e=>{sb.setPointerCapture(e.pointerId);drag={y:e.clientY,moved:false};yearOn=false;$('#year').setAttribute('aria-pressed','false');$('#year').textContent='播放一年'});
+sb.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;
+  sunTarget=null;const r=v2.fig.getBoundingClientRect(),y=e.clientY-r.top,q=Math.max(-1,Math.min(1,(v2.cy-y)/v2.R));setSun(Math.asin(q)/D2R);draw(v2);placeSunBtn()});
+sb.addEventListener('pointerup',()=>{if(drag&&!drag.moved)goSun(sunLat>0?-TROP:TROP);drag=null});
+sb.addEventListener('pointercancel',()=>{drag=null});
+sb.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();sunTarget=null;yearOn=false;setSun(sunLat+(e.key==='ArrowUp'?1:-1));draw(v2);placeSunBtn()}});
+sb.addEventListener('click',e=>{if(e.detail===0)goSun(sunLat>0?-TROP:TROP)});
+$('#sunctl').addEventListener('click',e=>{const b=e.target.closest('[data-sun]');if(b)goSun(+b.dataset.sun)});
+$('#year').addEventListener('click',()=>{if(!running){goSun(sunLat>0?-TROP:TROP);return}yearOn=!yearOn;sunTarget=null;yearPhase=Math.asin(Math.max(-1,Math.min(1,sunLat/TROP)));
+  $('#year').setAttribute('aria-pressed',yearOn);$('#year').textContent=yearOn?'停止播放':'播放一年';sunText()});
+
+/* ---------- 動畫迴圈 ---------- */
+let raf=0,last=0;
+const activeViews=()=>tab==='seasons'?[v2,v3,v4]:[v1];
+function loop(ts){
+  const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+  if(tab==='seasons'){
+    if(sunTarget!=null){const d=sunTarget-sunLat,st=Math.sign(d)*Math.min(Math.abs(d),dt*(6+Math.abs(d)*1.2));sunLat+=st;if(Math.abs(sunTarget-sunLat)<.05){sunLat=sunTarget;sunTarget=null}sunText()}
+    else if(yearOn){yearPhase+=dt*2*Math.PI/12;sunLat=TROP*Math.sin(yearPhase);sunText()}
+  }
+  for(const v of activeViews()){updateView(v,dt);draw(v)}
+  if(tab==='seasons')placeSunBtn();
+  raf=requestAnimationFrame(loop);
+}
+function setRunning(on){running=on;$('#play').textContent=on?'暫停動畫':'播放動畫';cancelAnimationFrame(raf);last=0;if(on)raf=requestAnimationFrame(loop);else{for(const v of activeViews())draw(v);placeSunBtn()}}
+function warm(v){for(let k=0;k<40;k++)updateView(v,.05);draw(v)}
+
+/* ---------- 分頁一控制 ---------- */
+function setStep(i){
+  step=Math.max(0,Math.min(1,i));
+  $('#steps').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===step));
+  $('#stitle').textContent=STEPS[step].t;$('#stxt').innerHTML=STEPS[step].h;
+  resetParts(v1);if(!running)warm(v1);else draw(v1);
+}
+$('#steps').innerHTML=STEPS.map(s=>`<button type="button" aria-pressed="false">${s.t}</button>`).join('');
+$('#steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setStep([...b.parentNode.children].indexOf(b))});
+$('#play').addEventListener('click',()=>setRunning(!running));
+function setHl(id){hl=id;$('#hlnote').classList.toggle('on',!!id);$('#hlname').textContent=id?NAMES[id]:'';if(id&&WINDS.some(w=>w.id===id)&&step!==1)setStep(1);else draw(v1)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hl]');if(!b)return;setHl(b.dataset.hl);v1.fig.scrollIntoView({behavior:'smooth',block:'center'})});
+$('#hlclear').addEventListener('click',()=>setHl(null));
+
+/* ---------- 分頁切換（#winds／#seasons） ---------- */
+let tab='winds';
+function route(){
+  tab=location.hash==='#seasons'?'seasons':'winds';
+  for(const t of ['winds','seasons']){$('#p-'+t).hidden=t!==tab;$('#tab-'+t).setAttribute('aria-selected',t===tab)}
+  requestAnimationFrame(()=>{for(const v of activeViews()){v.size();if(!running)warm(v)}placeSunBtn()});
+}
+window.addEventListener('hashchange',route);
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();location.hash=tab==='winds'?'seasons':'winds';$('#tab-'+tab).focus()}});
+
+setStep(0);sunText();route();setRunning(running);
+}
+</script>
+</body>
+</html>
